@@ -1,0 +1,29 @@
+name: Multi-Part Issue
+description: Define work that should be split into reviewable parts.
+title: "[Multi-part]: "
+labels:
+  - type:multipart
+  - recursive
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: The combined outcome of all parts.
+    validations:
+      required: true
+  - type: textarea
+    id: parts
+    attributes:
+      label: Parts
+      description: One checklist item per line.
+      placeholder: |
+        - [ ] Part one
+        - [ ] Part two
+    validations:
+      required: true
+  - type: textarea
+    id: sequencing
+    attributes:
+      label: Sequencing Notes
+      description: Dependencies between parts, if any.

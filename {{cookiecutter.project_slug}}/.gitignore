@@ -1,0 +1,15 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+
+.recursive/runs/
+
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+.pytest_cache/
+__pycache__/
+*.pyc

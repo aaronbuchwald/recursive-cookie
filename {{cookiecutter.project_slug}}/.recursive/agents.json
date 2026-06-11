@@ -1,0 +1,114 @@
+{
+  "$schema": "./schemas/agents.schema.json",
+  "version": 1,
+  "project": {
+    "name": "{{ cookiecutter.project_name }}",
+    "slug": "{{ cookiecutter.project_slug }}",
+    "default_branch": "{{ cookiecutter.default_branch }}",
+    "github_owner": "{{ cookiecutter.github_owner }}"
+  },
+  "project_management": {
+    "surface": "{{ cookiecutter.project_management_surface }}",
+    "github": {
+      "enabled": true,
+      "labels": {
+        "feature": [
+          "type:feature",
+          "recursive"
+        ],
+        "bug": [
+          "type:bug",
+          "recursive"
+        ],
+        "multipart": [
+          "type:multipart",
+          "recursive"
+        ]
+      }
+    },
+    "linear": {
+      "enabled": false
+    },
+    "jira": {
+      "enabled": false
+    }
+  },
+  "policies": {
+    "require_human_approval_before_work": {{ "true" if cookiecutter.require_human_approval_before_work == "yes" else "false" }},
+    "require_human_approval_before_merge": {{ "true" if cookiecutter.require_human_approval_before_merge == "yes" else "false" }},
+    "merge_strategy": "{{ cookiecutter.merge_strategy }}",
+    "branch_prefix": "recursive/issue-"
+  },
+  "deployment": {
+    "enabled": {{ "true" if cookiecutter.deployment_enabled == "yes" else "false" }},
+    "command": "{{ cookiecutter.deployment_command }}",
+    "preview_command": "",
+    "production_command": "",
+    "required_before_merge": false
+  },
+  "agent_defaults": {
+    "runner": "shell",
+    "command": "{{ cookiecutter.agent_command }}"
+  },
+  "agents": {
+    "create_issue": {
+      "description": "Turn rough input into a well-scoped issue.",
+      "skill": ".recursive/skills/create-issue/SKILL.md",
+      "command": "",
+      "outputs": [
+        "issue"
+      ]
+    },
+    "research_bug": {
+      "description": "Investigate a reported bug before planning or implementation.",
+      "skill": ".recursive/skills/research-bug/SKILL.md",
+      "command": "",
+      "outputs": [
+        "analysis",
+        "reproduction",
+        "suspected_root_cause"
+      ]
+    },
+    "plan_issue": {
+      "description": "Produce an implementation plan for a feature, bug, or multi-part issue.",
+      "skill": ".recursive/skills/plan-issue/SKILL.md",
+      "command": "",
+      "outputs": [
+        "plan"
+      ]
+    },
+    "implement_issue": {
+      "description": "Apply the approved plan and leave the repo ready for PR review.",
+      "skill": ".recursive/skills/implement-approved-issue/SKILL.md",
+      "command": "",
+      "outputs": [
+        "branch_changes",
+        "pull_request"
+      ]
+    },
+    "review_pr": {
+      "description": "Review a PR for bugs, regressions, missing tests, and policy gaps.",
+      "skill": ".recursive/skills/review-pr/SKILL.md",
+      "command": "",
+      "outputs": [
+        "review"
+      ]
+    },
+    "merge_decision": {
+      "description": "Decide whether a reviewed PR should merge, wait, or request changes.",
+      "skill": ".recursive/skills/merge-decision/SKILL.md",
+      "command": "",
+      "outputs": [
+        "decision"
+      ]
+    },
+    "deploy": {
+      "description": "Run the configured deployment hook.",
+      "skill": ".recursive/skills/deploy/SKILL.md",
+      "command": "",
+      "outputs": [
+        "deployment"
+      ]
+    }
+  }
+}

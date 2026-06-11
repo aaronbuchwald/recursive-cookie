@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recursive agents config",
+  "type": "object",
+  "required": [
+    "version",
+    "project",
+    "project_management",
+    "policies",
+    "deployment",
+    "agent_defaults",
+    "agents"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer"
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "name",
+        "slug",
+        "default_branch"
+      ]
+    },
+    "project_management": {
+      "type": "object",
+      "required": [
+        "surface"
+      ],
+      "properties": {
+        "surface": {
+          "enum": [
+            "github",
+            "linear",
+            "jira"
+          ]
+        }
+      }
+    },
+    "policies": {
+      "type": "object",
+      "required": [
+        "require_human_approval_before_work",
+        "require_human_approval_before_merge",
+        "merge_strategy",
+        "branch_prefix"
+      ]
+    },
+    "deployment": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "command"
+      ]
+    },
+    "agent_defaults": {
+      "type": "object",
+      "required": [
+        "runner",
+        "command"
+      ]
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "description",
+          "skill",
+          "outputs"
+        ]
+      }
+    }
+  }
+}

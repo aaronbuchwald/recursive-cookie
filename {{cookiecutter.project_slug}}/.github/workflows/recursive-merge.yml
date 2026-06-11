@@ -1,0 +1,46 @@
+name: Recursive Merge Decision
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: GitHub PR number
+        required: true
+        type: string
+      merge_mode:
+        description: Whether to merge if the agent approves
+        required: true
+        default: dry_run
+        type: choice
+        options:
+          - dry_run
+          - merge_when_green
+  issue_comment:
+    types:
+      - created
+
+jobs:
+  merge-decision:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.issue.pull_request != null &&
+        contains(github.event.comment.body, '/recursive merge') &&
+        contains(fromJson('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decide merge
+        run: |
+          PR_NUMBER="${WORKFLOW_PR_NUMBER:-$COMMENT_PR_NUMBER}" MERGE_MODE="${WORKFLOW_MERGE_MODE:-dry_run}" .recursive/bin/merge-pr.sh
+        env:
+          GH_TOKEN: ${% raw %}{{ github.token }}{% endraw %}
+          WORKFLOW_PR_NUMBER: ${% raw %}{{ github.event.inputs.pr_number }}{% endraw %}
+          WORKFLOW_MERGE_MODE: ${% raw %}{{ github.event.inputs.merge_mode }}{% endraw %}
+          COMMENT_PR_NUMBER: ${% raw %}{{ github.event.issue.number }}{% endraw %}
+          RECURSIVE_AGENT_COMMAND: ${% raw %}{{ secrets.RECURSIVE_AGENT_COMMAND }}{% endraw %}

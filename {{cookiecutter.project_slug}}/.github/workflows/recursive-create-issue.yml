@@ -1,0 +1,43 @@
+name: Recursive Create Issue
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_type:
+        description: Issue type
+        required: true
+        type: choice
+        options:
+          - feature
+          - bug
+          - multipart
+      title:
+        description: Issue title
+        required: true
+        type: string
+      body:
+        description: Issue body
+        required: false
+        type: string
+      parts:
+        description: Multi-part issue parts, one per line
+        required: false
+        type: string
+
+jobs:
+  create-issue:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create issue
+        run: .recursive/bin/create-issue.sh
+        env:
+          GH_TOKEN: ${% raw %}{{ github.token }}{% endraw %}
+          ISSUE_TYPE: ${% raw %}{{ inputs.issue_type }}{% endraw %}
+          TITLE: ${% raw %}{{ inputs.title }}{% endraw %}
+          BODY: ${% raw %}{{ inputs.body }}{% endraw %}
+          PARTS: ${% raw %}{{ inputs.parts }}{% endraw %}
+          RECURSIVE_AGENT_COMMAND: ${% raw %}{{ secrets.RECURSIVE_AGENT_COMMAND }}{% endraw %}

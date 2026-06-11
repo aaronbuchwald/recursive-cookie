@@ -1,0 +1,27 @@
+{
+  "project_name": "Recursive Repo",
+  "project_slug": "{{ cookiecutter.project_name | lower | replace(' ', '-') | replace('_', '-') }}",
+  "description": "A repository wired for autonomous issue-to-PR workflows.",
+  "github_owner": "your-org",
+  "default_branch": "main",
+  "project_management_surface": "github",
+  "agent_command": "bash .recursive/bin/noop-agent.sh",
+  "deployment_enabled": [
+    "no",
+    "yes"
+  ],
+  "deployment_command": "echo 'Configure deployment.command in .recursive/agents.json'",
+  "merge_strategy": [
+    "squash",
+    "merge",
+    "rebase"
+  ],
+  "require_human_approval_before_work": [
+    "yes",
+    "no"
+  ],
+  "require_human_approval_before_merge": [
+    "yes",
+    "no"
+  ]
+}

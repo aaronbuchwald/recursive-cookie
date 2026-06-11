@@ -1,0 +1,4 @@
+interface:
+  display_name: "Make Recursive"
+  short_description: "Convert an existing repo into a recursive repo."
+  default_prompt: "Convert this repository into a recursive repo using the Recursive Cookie template."

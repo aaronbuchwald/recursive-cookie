@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - {{ cookiecutter.default_branch }}
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    name: GitHub Actions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rhysd/actionlint@v1
+
+  recursive-config:
+    name: Recursive Config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate recursive config
+        run: .recursive/bin/assert-config.sh
+
+  recursive-agent-contract:
+    name: Recursive Agent Contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run default merge-decision agent
+        run: |
+          .recursive/bin/run-agent.sh merge_decision
+          grep -q '^decision: hold$' .recursive/runs/*/merge_decision/output.md
+
+  shell-syntax:
+    name: Shell Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check recursive scripts
+        run: |
+          find .recursive/bin -name '*.sh' -print0 | xargs -0 -n1 bash -n

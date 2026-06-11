@@ -1,0 +1,37 @@
+name: Recursive Review PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: GitHub PR number
+        required: true
+        type: string
+  issue_comment:
+    types:
+      - created
+
+jobs:
+  review-pr:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.issue.pull_request != null &&
+        contains(github.event.comment.body, '/recursive review') &&
+        contains(fromJson('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Review PR
+        run: |
+          PR_NUMBER="${WORKFLOW_PR_NUMBER:-$COMMENT_PR_NUMBER}" .recursive/bin/review-pr.sh
+        env:
+          GH_TOKEN: ${% raw %}{{ github.token }}{% endraw %}
+          WORKFLOW_PR_NUMBER: ${% raw %}{{ github.event.inputs.pr_number }}{% endraw %}
+          COMMENT_PR_NUMBER: ${% raw %}{{ github.event.issue.number }}{% endraw %}
+          RECURSIVE_AGENT_COMMAND: ${% raw %}{{ secrets.RECURSIVE_AGENT_COMMAND }}{% endraw %}

@@ -1,0 +1,50 @@
+name: Recursive Start Work
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: GitHub issue number
+        required: true
+        type: string
+  issue_comment:
+    types:
+      - created
+  issues:
+    types:
+      - opened
+      - labeled
+
+jobs:
+  start-work:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'issues' ||
+      (
+        github.event.issue.pull_request == null &&
+        contains(github.event.comment.body, '/recursive start') &&
+        contains(fromJson('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Configure git author
+        run: |
+          git config user.name "recursive-agent"
+          git config user.email "recursive-agent@users.noreply.github.com"
+      - name: Start issue work
+        run: |
+          ISSUE_NUMBER="${WORKFLOW_ISSUE_NUMBER:-${COMMENT_ISSUE_NUMBER:-$ISSUE_EVENT_NUMBER}}" .recursive/bin/start-issue.sh
+        env:
+          GH_TOKEN: ${% raw %}{{ github.token }}{% endraw %}
+          WORKFLOW_ISSUE_NUMBER: ${% raw %}{{ github.event.inputs.issue_number }}{% endraw %}
+          COMMENT_ISSUE_NUMBER: ${% raw %}{{ github.event.issue.number }}{% endraw %}
+          ISSUE_EVENT_NUMBER: ${% raw %}{{ github.event.issue.number }}{% endraw %}
+          RECURSIVE_AUTO_START: ${% raw %}{{ github.event_name == 'issues' && 'true' || 'false' }}{% endraw %}
+          RECURSIVE_AGENT_COMMAND: ${% raw %}{{ secrets.RECURSIVE_AGENT_COMMAND }}{% endraw %}
