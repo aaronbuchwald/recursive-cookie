@@ -23,3 +23,5 @@ decision: hold
 ```
 
 Also include a short rationale.
+
+Repository policy may prevent the workflow from merging even when the decision is `merge`; in that case the workflow leaves the decision as a PR comment for a human maintainer.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+CONFIG="${RECURSIVE_CONFIG:-.recursive/agents.json}"
 PR_NUMBER="${PR_NUMBER:-${1:-}}"
 if [[ -z "$PR_NUMBER" ]]; then
   echo "PR_NUMBER is required" >&2
@@ -30,4 +31,37 @@ if [[ ! -f "$OUTPUT" ]]; then
   exit 1
 fi
 
-gh pr comment "$PR_NUMBER" --body-file "$OUTPUT"
+REVIEW_DECISION="$(python3 - "$OUTPUT" <<'PY'
+import re
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+match = re.search(r"^review_decision:\s*(approve|request_changes|comment)\s*$", text, re.I | re.M)
+print(match.group(1).lower() if match else "comment")
+PY
+)"
+
+ALLOW_AGENT_REVIEWS="$(python3 - "$CONFIG" <<'PY'
+import json
+import sys
+config = json.load(open(sys.argv[1], encoding="utf-8"))
+print("true" if config.get("policies", {}).get("gitops", {}).get("allow_agent_pr_reviews", False) else "false")
+PY
+)"
+
+if [[ "$ALLOW_AGENT_REVIEWS" != "true" ]]; then
+  gh pr comment "$PR_NUMBER" --body-file "$OUTPUT"
+  exit 0
+fi
+
+case "$REVIEW_DECISION" in
+  approve)
+    gh pr review "$PR_NUMBER" --approve --body-file "$OUTPUT" || gh pr comment "$PR_NUMBER" --body-file "$OUTPUT"
+    ;;
+  request_changes)
+    gh pr review "$PR_NUMBER" --request-changes --body-file "$OUTPUT" || gh pr comment "$PR_NUMBER" --body-file "$OUTPUT"
+    ;;
+  *)
+    gh pr comment "$PR_NUMBER" --body-file "$OUTPUT"
+    ;;
+esac

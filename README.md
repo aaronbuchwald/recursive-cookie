@@ -10,6 +10,8 @@ The generated repository uses GitHub Actions for v0 orchestration and keeps its 
 cookiecutter .
 ```
 
+Template-maintainer and operator walkthroughs live in `template-dev/`. That directory is outside the rendered project template and is not copied into generated repositories.
+
 The generated repo includes entrypoints for:
 
 - creating feature, bug, and multi-part issues
@@ -17,6 +19,7 @@ The generated repo includes entrypoints for:
 - reviewing a PR
 - making a merge decision
 - running configurable deployment hooks
+- protecting recursive controls with CODEOWNERS and GitOps policy defaults
 
 ## V0 Architecture
 
@@ -26,6 +29,7 @@ GitHub remains the default project-management surface in v0:
 - GitHub Actions are the orchestrator.
 - GitHub Pull Requests are the review and merge boundary.
 - `.recursive/agents.json` defines the agent roster, skill paths, policy defaults, project-management surface, and deployment commands.
+- `.github/CODEOWNERS` is the canonical ownership file for human review and branch protection.
 - Standard CI is separate from recursive flows and runs on every PR and default-branch push.
 
 Agent execution is intentionally adapter-shaped. The template ships with a no-op adapter so the workflows are safe by default. Replace the default command in `.recursive/agents.json` with your preferred agent runner, such as Codex, another CLI, or a hosted webhook bridge.

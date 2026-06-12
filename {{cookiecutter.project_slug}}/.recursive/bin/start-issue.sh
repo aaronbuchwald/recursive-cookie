@@ -51,16 +51,26 @@ PY
 )"
 
 if [[ "${RECURSIVE_AUTO_START:-false}" == "true" ]]; then
+  AUTH_DECISION="$(.recursive/bin/authorize-event.py start)"
+  if [[ "$AUTH_DECISION" != "authorized" ]]; then
+    echo "Skipping automatic recursive work: $AUTH_DECISION"
+    exit 0
+  fi
+
   AUTO_DECISION="$(python3 - "$CONFIG" "$ISSUE_JSON" <<'PY'
 import json
 import sys
 
 config = json.load(open(sys.argv[1], encoding="utf-8"))
 issue = json.load(open(sys.argv[2], encoding="utf-8"))
-requires_approval = config.get("policies", {}).get("require_human_approval_before_work", True)
+policies = config.get("policies", {})
+gitops = policies.get("gitops", {})
+requires_approval = policies.get("require_human_approval_before_work", True)
 labels = {label["name"] for label in issue.get("labels", [])}
 if requires_approval:
     print("skip:approval-required")
+elif not gitops.get("auto_start_on_labeled_issue", False):
+    print("skip:auto-start-disabled")
 elif "recursive" not in labels:
     print("skip:missing-recursive-label")
 else:

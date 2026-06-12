@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -16,6 +17,8 @@ from pathlib import Path
 
 
 TEMPLATE_DIR_TOKEN = "{{cookiecutter.project_slug}}"
+SKIP_PARTS = {".git", "__pycache__"}
+SKIP_SUFFIXES = {".pyc", ".pyo"}
 
 
 @dataclass
@@ -25,6 +28,7 @@ class Report:
     unchanged: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    failures: list[str] = field(default_factory=list)
 
     def lines(self) -> list[str]:
         rows = ["# Recursive Install Report", ""]
@@ -34,6 +38,7 @@ class Report:
             ("Unchanged", self.unchanged),
             ("Skipped", self.skipped),
             ("Notes", self.notes),
+            ("Failures", self.failures),
         ):
             rows.append(f"## {title}")
             rows.append("")
@@ -108,6 +113,12 @@ def render_text(text: str, context: dict[str, str]) -> str:
     for needle, replacement in conditionals.items():
         text = text.replace(needle, replacement)
 
+    def replace_tojson(match: re.Match[str]) -> str:
+        key = match.group(1)
+        return json.dumps(context.get(key, match.group(0)))
+
+    text = re.sub(r"\{\{\s*cookiecutter\.([a-zA-Z0-9_]+)\s*\|\s*tojson\s*\}\}", replace_tojson, text)
+
     def replace_var(match: re.Match[str]) -> str:
         key = match.group(1)
         return context.get(key, match.group(0))
@@ -129,6 +140,10 @@ def render_template(template_root: Path, context: dict[str, str], output_root: P
     source_root = template_root / TEMPLATE_DIR_TOKEN
     rendered_root = output_root / context["project_slug"]
     for source in source_root.rglob("*"):
+        if any(part in SKIP_PARTS for part in source.relative_to(source_root).parts):
+            continue
+        if source.suffix in SKIP_SUFFIXES:
+            continue
         rel = source.relative_to(source_root)
         dest = rendered_root / render_path(rel, context)
         if source.is_dir():
@@ -150,7 +165,7 @@ def wanted_files(rendered_root: Path) -> list[Path]:
     ):
         if root.exists():
             files.extend(path for path in root.rglob("*") if path.is_file())
-    for rel in (".github/PULL_REQUEST_TEMPLATE.md", ".actrc"):
+    for rel in (".github/CODEOWNERS", ".github/PULL_REQUEST_TEMPLATE.md", ".actrc"):
         path = rendered_root / rel
         if path.exists():
             files.append(path)
@@ -205,13 +220,19 @@ def run_post_install_checks(repo: Path, dry_run: bool, report: Report) -> None:
     checks = [
         ([".recursive/bin/assert-config.sh"], "recursive config validation"),
         (["bash", "-lc", "find .recursive/bin -name '*.sh' -print0 | xargs -0 -n1 bash -n"], "shell syntax"),
+        (["bash", "-lc", "find .recursive/bin -name '*.py' -print0 | xargs -0 python3 -m py_compile"], "Python syntax"),
     ]
+    if shutil.which("actionlint"):
+        checks.append((["actionlint"], "GitHub Actions workflow lint"))
+    else:
+        report.notes.append("Skipped actionlint post-install check because actionlint is not installed")
+
     for command, label in checks:
         result = subprocess.run(command, cwd=repo, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if result.returncode == 0:
             report.notes.append(f"Passed {label}")
         else:
-            report.notes.append(f"Failed {label}: {result.stdout.strip()}")
+            report.failures.append(f"Failed {label}: {result.stdout.strip()}")
 
 
 def install(args: argparse.Namespace) -> Report:
@@ -226,6 +247,7 @@ def install(args: argparse.Namespace) -> Report:
         "project_slug": args.project_slug or slugify(project_name),
         "description": args.description,
         "github_owner": args.github_owner,
+        "codeowners_owner": args.codeowners_owner,
         "default_branch": args.default_branch or infer_default_branch(repo),
         "project_management_surface": "github",
         "agent_command": args.agent_command,
@@ -271,6 +293,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--project-slug")
     parser.add_argument("--description", default="A repository wired for autonomous issue-to-PR workflows.")
     parser.add_argument("--github-owner", default="your-org")
+    parser.add_argument("--codeowners-owner", default="@your-org/maintainers")
     parser.add_argument("--default-branch")
     parser.add_argument("--agent-command", default="bash .recursive/bin/noop-agent.sh")
     parser.add_argument("--deployment-enabled", choices=["yes", "no"], default="no")
@@ -284,7 +307,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str]) -> int:
     report = install(parse_args(argv))
     print("\n".join(report.lines()))
-    return 0
+    return 1 if report.failures else 0
 
 
 if __name__ == "__main__":

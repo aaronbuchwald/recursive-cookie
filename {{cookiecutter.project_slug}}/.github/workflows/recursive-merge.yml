@@ -20,19 +20,49 @@ on:
       - created
 
 jobs:
-  merge-decision:
+  authorize_merge:
     if: >
       github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.issue.pull_request != null &&
-        contains(github.event.comment.body, '/recursive merge') &&
-        contains(fromJson('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
-      )
+      github.event.issue.pull_request != null
     runs-on: ubuntu-latest
     permissions:
+      contents: read
+    outputs:
+      authorized: ${% raw %}{{ steps.auth.outputs.authorized }}{% endraw %}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Authorize recursive merge
+        id: auth
+        run: |
+          ACTOR_PERMISSION="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${GITHUB_ACTOR}/permission" --jq '.permission' 2>/dev/null || echo none)"
+          export RECURSIVE_TRIGGER_ACTOR_PERMISSION="$ACTOR_PERMISSION"
+          AUTH_DECISION="$(.recursive/bin/authorize-event.py merge)"
+          echo "$AUTH_DECISION"
+          if [[ "$AUTH_DECISION" == "authorized" ]]; then
+            echo "authorized=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "authorized=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${% raw %}{{ github.token }}{% endraw %}
+          RECURSIVE_TRIGGER_EVENT: ${% raw %}{{ github.event_name }}{% endraw %}
+          RECURSIVE_TRIGGER_AUTHOR_ASSOCIATION: ${% raw %}{{ github.event.comment.author_association || '' }}{% endraw %}
+          RECURSIVE_TRIGGER_ACTOR: ${% raw %}{{ github.actor }}{% endraw %}
+          RECURSIVE_TRIGGER_COMMENT_BODY: ${% raw %}{{ github.event.comment.body || '' }}{% endraw %}
+
+  merge-decision:
+    needs:
+      - authorize_merge
+    if: needs.authorize_merge.outputs.authorized == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read
       contents: write
       issues: write
       pull-requests: write
+      statuses: read
     steps:
       - uses: actions/checkout@v4
       - name: Decide merge
@@ -44,3 +74,10 @@ jobs:
           WORKFLOW_MERGE_MODE: ${% raw %}{{ github.event.inputs.merge_mode }}{% endraw %}
           COMMENT_PR_NUMBER: ${% raw %}{{ github.event.issue.number }}{% endraw %}
           RECURSIVE_AGENT_COMMAND: ${% raw %}{{ secrets.RECURSIVE_AGENT_COMMAND }}{% endraw %}
+          RECURSIVE_TRIGGER_EVENT: ${% raw %}{{ github.event_name }}{% endraw %}
+          RECURSIVE_TRIGGER_AUTHOR_ASSOCIATION: ${% raw %}{{ github.event.comment.author_association || '' }}{% endraw %}
+          RECURSIVE_TRIGGER_ACTOR: ${% raw %}{{ github.actor }}{% endraw %}
+          OPENAI_API_KEY: ${% raw %}{{ secrets.OPENAI_API_KEY }}{% endraw %}
+          CODEX_MODEL: ${% raw %}{{ vars.CODEX_MODEL }}{% endraw %}
+          CODEX_SANDBOX: ${% raw %}{{ vars.CODEX_SANDBOX }}{% endraw %}
+          CODEX_APPROVAL_POLICY: ${% raw %}{{ vars.CODEX_APPROVAL_POLICY }}{% endraw %}

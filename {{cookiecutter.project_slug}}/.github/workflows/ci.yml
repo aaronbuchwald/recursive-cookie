@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - {{ cookiecutter.default_branch }}
+      - "{{ cookiecutter.default_branch }}"
 
 permissions:
   contents: read
@@ -15,7 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: rhysd/actionlint@v1
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache: false
+      - name: Install actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+      - name: Lint workflows
+        run: actionlint
 
   recursive-config:
     name: Recursive Config
@@ -35,11 +44,14 @@ jobs:
           .recursive/bin/run-agent.sh merge_decision
           grep -q '^decision: hold$' .recursive/runs/*/merge_decision/output.md
 
-  shell-syntax:
-    name: Shell Syntax
+  script-syntax:
+    name: Script Syntax
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check recursive scripts
+      - name: Check shell scripts
         run: |
           find .recursive/bin -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - name: Check Python scripts
+        run: |
+          find .recursive/bin -name '*.py' -print0 | xargs -0 python3 -m py_compile

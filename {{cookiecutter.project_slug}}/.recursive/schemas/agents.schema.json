@@ -20,8 +20,27 @@
       "required": [
         "name",
         "slug",
-        "default_branch"
-      ]
+        "default_branch",
+        "github_owner"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default_branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "github_owner": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
     "project_management": {
       "type": "object",
@@ -44,15 +63,99 @@
         "require_human_approval_before_work",
         "require_human_approval_before_merge",
         "merge_strategy",
-        "branch_prefix"
-      ]
+        "branch_prefix",
+        "gitops"
+      ],
+      "properties": {
+        "require_human_approval_before_work": {
+          "type": "boolean"
+        },
+        "require_human_approval_before_merge": {
+          "type": "boolean"
+        },
+        "merge_strategy": {
+          "enum": [
+            "squash",
+            "merge",
+            "rebase"
+          ]
+        },
+        "branch_prefix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gitops": {
+          "type": "object",
+          "required": [
+            "workflow_dispatch_allowed_permissions",
+            "create_issue_allowed_permissions",
+            "auto_start_on_labeled_issue",
+            "auto_start_allowed_author_associations",
+            "manual_start_allowed_author_associations",
+            "review_allowed_author_associations",
+            "merge_allowed_author_associations",
+            "deploy_allowed_permissions",
+            "allow_agent_pr_reviews",
+            "allow_agent_merge"
+          ],
+          "properties": {
+            "workflow_dispatch_allowed_permissions": {
+              "$ref": "#/$defs/safePermissions"
+            },
+            "create_issue_allowed_permissions": {
+              "$ref": "#/$defs/safePermissions"
+            },
+            "auto_start_on_labeled_issue": {
+              "type": "boolean"
+            },
+            "auto_start_allowed_author_associations": {
+              "$ref": "#/$defs/safeAssociations"
+            },
+            "manual_start_allowed_author_associations": {
+              "$ref": "#/$defs/safeAssociations"
+            },
+            "review_allowed_author_associations": {
+              "$ref": "#/$defs/safeAssociations"
+            },
+            "merge_allowed_author_associations": {
+              "$ref": "#/$defs/safeAssociations"
+            },
+            "deploy_allowed_permissions": {
+              "$ref": "#/$defs/safePermissions"
+            },
+            "allow_agent_pr_reviews": {
+              "type": "boolean"
+            },
+            "allow_agent_merge": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
     },
     "deployment": {
       "type": "object",
       "required": [
         "enabled",
         "command"
-      ]
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "command": {
+          "type": "string"
+        },
+        "preview_command": {
+          "type": "string"
+        },
+        "production_command": {
+          "type": "string"
+        },
+        "required_before_merge": {
+          "type": "boolean"
+        }
+      }
     },
     "agent_defaults": {
       "type": "object",
@@ -69,6 +172,50 @@
           "description",
           "skill",
           "outputs"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "skill": {
+            "type": "string",
+            "minLength": 1
+          },
+          "command": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "safeAssociations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "COLLABORATOR",
+          "MEMBER",
+          "OWNER"
+        ]
+      }
+    },
+    "safePermissions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "admin",
+          "maintain",
+          "write"
         ]
       }
     }

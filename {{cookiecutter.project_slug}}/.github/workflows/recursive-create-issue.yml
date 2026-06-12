@@ -25,7 +25,37 @@ on:
         type: string
 
 jobs:
+  authorize_create_issue:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      authorized: ${% raw %}{{ steps.auth.outputs.authorized }}{% endraw %}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Authorize recursive issue creation
+        id: auth
+        run: |
+          ACTOR_PERMISSION="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${GITHUB_ACTOR}/permission" --jq '.permission' 2>/dev/null || echo none)"
+          export RECURSIVE_TRIGGER_ACTOR_PERMISSION="$ACTOR_PERMISSION"
+          AUTH_DECISION="$(.recursive/bin/authorize-event.py create_issue)"
+          echo "$AUTH_DECISION"
+          if [[ "$AUTH_DECISION" == "authorized" ]]; then
+            echo "authorized=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "authorized=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${% raw %}{{ github.token }}{% endraw %}
+          RECURSIVE_TRIGGER_EVENT: ${% raw %}{{ github.event_name }}{% endraw %}
+          RECURSIVE_TRIGGER_ACTOR: ${% raw %}{{ github.actor }}{% endraw %}
+
   create-issue:
+    needs:
+      - authorize_create_issue
+    if: needs.authorize_create_issue.outputs.authorized == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -41,3 +71,7 @@ jobs:
           BODY: ${% raw %}{{ inputs.body }}{% endraw %}
           PARTS: ${% raw %}{{ inputs.parts }}{% endraw %}
           RECURSIVE_AGENT_COMMAND: ${% raw %}{{ secrets.RECURSIVE_AGENT_COMMAND }}{% endraw %}
+          OPENAI_API_KEY: ${% raw %}{{ secrets.OPENAI_API_KEY }}{% endraw %}
+          CODEX_MODEL: ${% raw %}{{ vars.CODEX_MODEL }}{% endraw %}
+          CODEX_SANDBOX: ${% raw %}{{ vars.CODEX_SANDBOX }}{% endraw %}
+          CODEX_APPROVAL_POLICY: ${% raw %}{{ vars.CODEX_APPROVAL_POLICY }}{% endraw %}

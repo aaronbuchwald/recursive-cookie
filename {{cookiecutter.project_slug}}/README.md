@@ -8,11 +8,30 @@ This repo is wired for recursive improvement. GitHub Actions provide the v0 orch
 
 1. Create a GitHub repo and push this generated project.
 2. Review `.recursive/agents.json`.
-3. Replace `agent_defaults.command` with the agent runner you want to use, or set the `RECURSIVE_AGENT_COMMAND` repository secret for Actions-only override.
-4. Add any required repository or environment secrets for that runner.
-5. Run **CI** from the Actions tab.
+3. Review `.github/CODEOWNERS` and replace the default owner with the responsible user or team.
+4. Replace `agent_defaults.command` with the agent runner you want to use, or set the `RECURSIVE_AGENT_COMMAND` repository secret for Actions-only override.
+5. Add any required repository or environment secrets for that runner.
+6. Configure branch protection or a ruleset for the default branch requiring PRs, passing CI, and code-owner review.
+7. Run **CI** from the Actions tab.
 
 The default agent command is a no-op adapter. It writes deterministic output and does not edit code. Real autonomous behavior starts when you replace that command with a CLI or service bridge that can read `RECURSIVE_SKILL_PATH` and write `${RECURSIVE_OUTPUT_DIR}/output.md`.
+
+## Codex Runner Setup
+
+For a Codex-backed runner, set repository secrets and variables with `gh`:
+
+```bash
+export OPENAI_API_KEY="sk-..."
+
+gh secret set OPENAI_API_KEY --body "$OPENAI_API_KEY"
+gh secret set RECURSIVE_AGENT_COMMAND --body "bash .recursive/bin/codex-agent.sh"
+
+gh variable set CODEX_MODEL --body "gpt-5-codex"
+gh variable set CODEX_SANDBOX --body "workspace-write"
+gh variable set CODEX_APPROVAL_POLICY --body "never"
+```
+
+The Codex adapter installs `@openai/codex` on the runner if `codex` is not already available.
 
 ## Local Verification
 
@@ -63,6 +82,10 @@ decision: hold
 ## Project Management
 
 GitHub Issues are the v0 source of truth. `.recursive/agents.json` already reserves configuration sections for Linear and Jira adapters so the orchestration surface can move later without changing the agent skill contracts.
+
+## GitOps Security
+
+Use `.github/CODEOWNERS` for file ownership and required human review. Use `.recursive/agents.json` for agent-trigger policy and agent capabilities. By default, agents can create PRs and leave comments, but cannot submit formal PR approvals or merge PRs.
 
 ## Deployment
 

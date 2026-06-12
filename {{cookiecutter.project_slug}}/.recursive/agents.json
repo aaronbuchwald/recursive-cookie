@@ -2,13 +2,13 @@
   "$schema": "./schemas/agents.schema.json",
   "version": 1,
   "project": {
-    "name": "{{ cookiecutter.project_name }}",
-    "slug": "{{ cookiecutter.project_slug }}",
-    "default_branch": "{{ cookiecutter.default_branch }}",
-    "github_owner": "{{ cookiecutter.github_owner }}"
+    "name": {{ cookiecutter.project_name | tojson }},
+    "slug": {{ cookiecutter.project_slug | tojson }},
+    "default_branch": {{ cookiecutter.default_branch | tojson }},
+    "github_owner": {{ cookiecutter.github_owner | tojson }}
   },
   "project_management": {
-    "surface": "{{ cookiecutter.project_management_surface }}",
+    "surface": {{ cookiecutter.project_management_surface | tojson }},
     "github": {
       "enabled": true,
       "labels": {
@@ -36,19 +36,57 @@
   "policies": {
     "require_human_approval_before_work": {{ "true" if cookiecutter.require_human_approval_before_work == "yes" else "false" }},
     "require_human_approval_before_merge": {{ "true" if cookiecutter.require_human_approval_before_merge == "yes" else "false" }},
-    "merge_strategy": "{{ cookiecutter.merge_strategy }}",
-    "branch_prefix": "recursive/issue-"
+    "merge_strategy": {{ cookiecutter.merge_strategy | tojson }},
+    "branch_prefix": "recursive/issue-",
+    "gitops": {
+      "workflow_dispatch_allowed_permissions": [
+        "admin",
+        "maintain",
+        "write"
+      ],
+      "create_issue_allowed_permissions": [
+        "admin",
+        "maintain",
+        "write"
+      ],
+      "auto_start_on_labeled_issue": false,
+      "auto_start_allowed_author_associations": [
+        "OWNER",
+        "MEMBER",
+        "COLLABORATOR"
+      ],
+      "manual_start_allowed_author_associations": [
+        "OWNER",
+        "MEMBER",
+        "COLLABORATOR"
+      ],
+      "review_allowed_author_associations": [
+        "OWNER",
+        "MEMBER",
+        "COLLABORATOR"
+      ],
+      "merge_allowed_author_associations": [
+        "OWNER",
+        "MEMBER"
+      ],
+      "deploy_allowed_permissions": [
+        "admin",
+        "maintain"
+      ],
+      "allow_agent_pr_reviews": false,
+      "allow_agent_merge": false
+    }
   },
   "deployment": {
     "enabled": {{ "true" if cookiecutter.deployment_enabled == "yes" else "false" }},
-    "command": "{{ cookiecutter.deployment_command }}",
+    "command": {{ cookiecutter.deployment_command | tojson }},
     "preview_command": "",
     "production_command": "",
     "required_before_merge": false
   },
   "agent_defaults": {
     "runner": "shell",
-    "command": "{{ cookiecutter.agent_command }}"
+    "command": {{ cookiecutter.agent_command | tojson }}
   },
   "agents": {
     "create_issue": {

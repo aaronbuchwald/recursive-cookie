@@ -1,0 +1,10 @@
+# Project-specific ownership belongs below this line. GitHub uses the last
+# matching CODEOWNERS pattern, so keep the recursive control-plane rules last.
+* {{ cookiecutter.codeowners_owner }}
+
+# Own the ownership file itself and all automation controls.
+# Keep these rules after broad project ownership rules.
+/.github/CODEOWNERS {{ cookiecutter.codeowners_owner }}
+/.github/workflows/ {{ cookiecutter.codeowners_owner }}
+/.github/ISSUE_TEMPLATE/ {{ cookiecutter.codeowners_owner }}
+/.recursive/ {{ cookiecutter.codeowners_owner }}
